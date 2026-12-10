@@ -7,6 +7,8 @@ ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
   nsGithubLiveFolderProvider:
     "resource:///modules/zen/GithubLiveFolder.sys.mjs",
+  ZenLiveFoldersManager:
+    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
 });
 
 function getGithubProviderForTest(sandbox, customOptions = {}) {
@@ -391,4 +393,65 @@ add_task(async function test_pull_requests_json_api_falls_back_to_html() {
   );
 
   sandbox.restore();
+});
+
+add_task(function test_repository_menu_items_keep_menu_open() {
+  const sandbox = sinon.createSandbox();
+  const menu = document.getElementById("context_zenLiveFolderOptions");
+  const popup = menu.querySelector("menupopup");
+  const separator = document.getElementById("live-folder-separator");
+  const originalChildren = [...popup.childNodes];
+  const originalMenuHidden = menu.hidden;
+  const originalSeparatorHidden = separator.hidden;
+
+  try {
+    const getFolder = sandbox.stub(ZenLiveFoldersManager, "getFolder");
+
+    for (const type of ["pull-requests", "issues"]) {
+      const instance = getGithubProviderForTest(sandbox, {
+        type,
+        repoExcludes: ["foo/bar"],
+      });
+      instance.state.repos = new Set(["zen-browser/desktop", "foo/bar"]);
+      getFolder.withArgs(instance.id).returns(instance);
+
+      window.gZenLiveFoldersUI.buildContextMenu({
+        id: instance.id,
+        isLiveFolder: true,
+      });
+
+      const repoItems = popup.querySelectorAll(
+        'menuitem[option-key="repoExclude"]'
+      );
+      Assert.equal(repoItems.length, 2, "Both repositories should be listed");
+
+      for (const item of repoItems) {
+        Assert.equal(item.getAttribute("type"), "checkbox");
+        Assert.equal(
+          item.getAttribute("closemenu"),
+          "none",
+          "Repository toggles should keep the menu open"
+        );
+        Assert.equal(
+          item.hasAttribute("checked"),
+          item.getAttribute("option-value") !== "foo/bar",
+          "Repository selection state should be preserved"
+        );
+      }
+
+      for (const key of ["authorMe", "setInterval", "refresh"]) {
+        const item = popup.querySelector(`menuitem[option-key="${key}"]`);
+        Assert.ok(item, `The ${key} option should exist`);
+        Assert.ok(
+          !item.hasAttribute("closemenu"),
+          `The ${key} option should keep its default close behavior`
+        );
+      }
+    }
+  } finally {
+    popup.replaceChildren(...originalChildren);
+    menu.hidden = originalMenuHidden;
+    separator.hidden = originalSeparatorHidden;
+    sandbox.restore();
+  }
 });
