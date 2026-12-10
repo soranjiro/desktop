@@ -327,6 +327,7 @@ export class nsGithubLiveFolderProvider extends nsZenLiveFolderProvider {
         value: repo,
 
         type: "checkbox",
+        closeMenu: "none",
         checked: !excluded.has(repo),
       }));
 
