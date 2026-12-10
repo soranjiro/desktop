@@ -145,6 +145,10 @@ export class ZenLiveFoldersUI extends ZenUIComponent {
       const menuItem = this.document.createXULElement("menuitem");
       this.#applyMenuItemAttributes(menuItem, option, folderId);
 
+      if (option.closeMenu) {
+        menuItem.setAttribute("closemenu", option.closeMenu);
+      }
+
       if (option.value !== undefined) {
         menuItem.setAttribute("option-value", option.value);
       }
