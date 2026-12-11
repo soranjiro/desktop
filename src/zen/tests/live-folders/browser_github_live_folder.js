@@ -399,6 +399,9 @@ add_task(function test_repository_menu_items_keep_menu_open() {
   const sandbox = sinon.createSandbox();
   const menu = document.getElementById("context_zenLiveFolderOptions");
   const popup = menu.querySelector("menupopup");
+  const folderPopup = menu.closest("menupopup");
+  const originalFolderNonNative = folderPopup.getAttribute("nonnative");
+  const originalOptionsNonNative = popup.getAttribute("nonnative");
   const separator = document.getElementById("live-folder-separator");
   const originalChildren = [...popup.childNodes];
   const originalMenuHidden = menu.hidden;
@@ -425,6 +428,20 @@ add_task(function test_repository_menu_items_keep_menu_open() {
       );
       Assert.equal(repoItems.length, 2, "Both repositories should be listed");
 
+      const repoPopup = repoItems[0].closest("menupopup");
+      for (const ancestor of [folderPopup, popup, repoPopup]) {
+        Assert.equal(
+          ancestor.getAttribute("nonnative"),
+          "true",
+          "Every popup in the repository menu chain should be non-native"
+        );
+      }
+      Assert.ok(
+        !popup.querySelector('menu[option-key="setInterval"] > menupopup')
+          .hasAttribute("nonnative"),
+        "Unrelated submenus should keep their default rendering"
+      );
+
       for (const item of repoItems) {
         Assert.equal(item.getAttribute("type"), "checkbox");
         Assert.equal(
@@ -448,7 +465,20 @@ add_task(function test_repository_menu_items_keep_menu_open() {
         );
       }
     }
+
+    window.gZenLiveFoldersUI.buildContextMenu({ isLiveFolder: false });
+    Assert.equal(
+      folderPopup.getAttribute("nonnative"),
+      originalFolderNonNative,
+      "Regular folders should retain their original popup behavior"
+    );
+    Assert.equal(
+      popup.getAttribute("nonnative"),
+      originalOptionsNonNative,
+      "Live Folder Options should restore its original popup behavior"
+    );
   } finally {
+    window.gZenLiveFoldersUI.buildContextMenu({ isLiveFolder: false });
     popup.replaceChildren(...originalChildren);
     menu.hidden = originalMenuHidden;
     separator.hidden = originalSeparatorHidden;
