@@ -437,7 +437,8 @@ add_task(function test_repository_menu_items_keep_menu_open() {
         );
       }
       Assert.ok(
-        !popup.querySelector('menu[option-key="setInterval"] > menupopup')
+        !popup
+          .querySelector('menu[option-key="setInterval"] > menupopup')
           .hasAttribute("nonnative"),
         "Unrelated submenus should keep their default rendering"
       );
